@@ -97,6 +97,7 @@ let selectedClassName='';
 function classNames(){return [...new Set([...students.map(s=>s.className).filter(Boolean),...classRecords.map(c=>c.name).filter(Boolean)])].sort((a,b)=>a.localeCompare(b))}
 function latestDiscipline(id){return disciplineRecords.filter(d=>d.studentId===id).sort((a,b)=>String(b.startDate).localeCompare(String(a.startDate))||String(b.createdAt).localeCompare(String(a.createdAt)))[0]}
 function disciplineLabel(id){const d=latestDiscipline(id);if(!d||d.action==='Reinstated')return 'None';if(d.action==='Suspended'&&d.endDate&&d.endDate<new Date().toISOString().slice(0,10))return 'Suspension ended';return d.action+(d.endDate?' until '+d.endDate:'')}
+function attendanceEligible(s){const d=latestDiscipline(s.id),today=new Date().toISOString().slice(0,10);if(s.status!=='Active')return false;if(!d||d.action==='Reinstated')return true;if(d.action==='Expelled')return false;if(d.action==='Suspended'&&(!d.endDate||d.endDate>=today))return false;return true}
 function renderClasses(){
  const names=classNames();classModuleTotal.textContent=names.length;classModuleStudents.textContent=students.length;classUnassigned.textContent=students.filter(s=>!s.className).length;
  classCards.innerHTML=names.length?names.map(name=>{const group=students.filter(s=>s.className===name),active=group.filter(s=>s.status==='Active').length,config=classRecords.find(x=>x.name.toLowerCase()===name.toLowerCase()),teacher=staff.find(x=>x.id===config?.teacherId);return '<article class="class-card" data-open-class="'+esc(name)+'"><h3>'+esc(name)+'</h3><div class="class-meta">'+group.length+' registered learner(s)<br>'+active+' active enrolments<br>Class teacher: '+esc(teacher?teacher.firstName+' '+teacher.lastName:'Not assigned')+'</div><div style="margin-top:12px"><span class="student-tag">'+group.filter(s=>disciplineLabel(s.id).startsWith('Suspended')).length+' suspended</span> <span class="student-tag inactive">'+group.filter(s=>disciplineLabel(s.id).startsWith('Expelled')).length+' expelled</span></div></article>'}).join(''):'<div class="student-empty"><b>No classes yet</b>Register learners with class names or add a class.</div>';
@@ -145,7 +146,7 @@ function attendanceFor(studentId,date){return attendanceRecords.find(r=>r.studen
 function renderAttendance(){
  refreshAttendanceClasses();
  const date=attendanceDate.value,cl=attendanceClass.value,q=attendanceSearch.value.trim().toLowerCase();
- const classLearners=students.filter(s=>s.className===cl&&s.status==='Active'),learners=classLearners.filter(s=>(studentName(s)+' '+s.admissionNo).toLowerCase().includes(q));
+ const classLearners=students.filter(s=>s.className===cl&&attendanceEligible(s)),learners=classLearners.filter(s=>(studentName(s)+' '+s.admissionNo).toLowerCase().includes(q));
  const marked=classLearners.map(s=>({student:s,record:attendanceFor(s.id,date)})).filter(x=>x.record);
  const count=status=>marked.filter(x=>x.record.status===status).length;
  attMarked.textContent=marked.length;attPresent.textContent=count('Present');attAbsent.textContent=count('Absent');
