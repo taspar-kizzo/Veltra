@@ -104,19 +104,19 @@ function renderOverview(){
 const ATTENDANCE_KEY='veltra_attendance_v1';
 let attendanceRecords=[];try{attendanceRecords=JSON.parse(localStorage.getItem(ATTENDANCE_KEY))||[]}catch{attendanceRecords=[]}
 const attendanceDate=document.getElementById('attendanceDate'),attendanceClass=document.getElementById('attendanceClass'),attendanceSearch=document.getElementById('attendanceSearch');
-attendanceDate.value=new Date().toISOString().slice(0,10);
+const localToday=new Date();attendanceDate.value=localToday.getFullYear()+'-'+String(localToday.getMonth()+1).padStart(2,'0')+'-'+String(localToday.getDate()).padStart(2,'0');
 function attendanceClasses(){return [...new Set(students.map(s=>s.className).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
 function refreshAttendanceClasses(){const previous=attendanceClass.value,classes=attendanceClasses();attendanceClass.innerHTML='<option value="">Choose a class</option>'+classes.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');attendanceClass.value=classes.includes(previous)?previous:(classes[0]||'')}
 function attendanceFor(studentId,date){return attendanceRecords.find(r=>r.studentId===studentId&&r.date===date)}
 function renderAttendance(){
  refreshAttendanceClasses();
  const date=attendanceDate.value,cl=attendanceClass.value,q=attendanceSearch.value.trim().toLowerCase();
- const learners=students.filter(s=>s.className===cl&&s.status==='Active'&&(studentName(s)+' '+s.admissionNo).toLowerCase().includes(q));
- const marked=learners.map(s=>({student:s,record:attendanceFor(s.id,date)})).filter(x=>x.record);
+ const classLearners=students.filter(s=>s.className===cl&&s.status==='Active'),learners=classLearners.filter(s=>(studentName(s)+' '+s.admissionNo).toLowerCase().includes(q));
+ const marked=classLearners.map(s=>({student:s,record:attendanceFor(s.id,date)})).filter(x=>x.record);
  const count=status=>marked.filter(x=>x.record.status===status).length;
  attMarked.textContent=marked.length;attPresent.textContent=count('Present');attAbsent.textContent=count('Absent');
  attendanceRows.innerHTML=cl?(learners.length?learners.map(s=>{const rec=attendanceFor(s.id,date);return '<tr><td><b>'+esc(studentName(s))+'</b></td><td>'+esc(s.admissionNo)+'</td><td>'+esc(s.className)+'</td><td><select data-att-status="'+esc(s.id)+'" style="height:34px;border:1px solid #dfe5ee;border-radius:7px;padding:0 8px"><option value="">Not marked</option>'+['Present','Absent','Late','Excused'].map(v=>'<option '+(rec&&rec.status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td></tr>'}).join(''):'<tr><td colspan="4"><div class="student-empty"><b>No active learners found</b>Register active learners in this class first.</div></td></tr>'):'<tr><td colspan="4"><div class="student-empty"><b>Select a class</b>Choose a class to load its active learners.</div></td></tr>';
- attendanceCount.textContent=cl?learners.length+' active learners · '+marked.length+' marked for '+date:'Choose a class to load learners.';
+ attendanceCount.textContent=cl?classLearners.length+' active learners · '+marked.length+' marked for '+date:'Choose a class to load learners.';
  const allDay=attendanceRecords.filter(r=>r.date===date&&students.some(s=>s.id===r.studentId&&s.className===cl));
  attendanceHistory.textContent=cl?(allDay.length?allDay.length+' saved attendance record(s) for '+cl+' on '+date+'.':'No attendance saved for this class and date yet.'):'No records loaded.';
 }
