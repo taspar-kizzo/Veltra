@@ -75,7 +75,8 @@ function renderOverview(){
  const latest=announcements.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,4);
  ovAnnouncements.innerHTML=latest.length?latest.map(a=>'<div class="activity"><div><b>'+esc(a.title)+'</b><div class="muted">'+esc(a.audience)+' · '+esc(a.createdAt||'')+'</div></div><span>'+(a.status==='approved_pending_delivery'?'Approved':'Draft')+'</span></div>').join(''):'<div class="muted">No announcements created yet.</div>';
 }
-\n// Announcements module
+
+// Announcements module
 const ANNOUNCEMENT_KEY='veltra_announcements_v1';
 let announcements=[];try{announcements=JSON.parse(localStorage.getItem(ANNOUNCEMENT_KEY))||[]}catch{announcements=[]}
 function saveAnnouncements(){localStorage.setItem(ANNOUNCEMENT_KEY,JSON.stringify(announcements));renderAnnouncements()}
