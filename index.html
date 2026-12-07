@@ -62,7 +62,7 @@ document.querySelectorAll('.nav[data-view]').forEach(n=>n.onclick=()=>{document.
 const ANNOUNCEMENT_KEY='veltra_announcements_v1';
 let announcements=[];try{announcements=JSON.parse(localStorage.getItem(ANNOUNCEMENT_KEY))||[]}catch{announcements=[]}
 function saveAnnouncements(){localStorage.setItem(ANNOUNCEMENT_KEY,JSON.stringify(announcements));renderAnnouncements()}
-function recipientCount(a){const active=students.filter(s=>s.status==='Active'&&s.guardianPhone&&s.guardianPhone.trim());return new Set(active.map(s=>s.guardianPhone.replace(/[\\s()+-]/g,''))).size}
+function recipientCount(a){const active=students.filter(s=>s.status==='Active'&&s.guardianPhone&&s.guardianPhone.trim());return new Set(active.map(s=>s.guardianPhone.replace(/[\s()+-]/g,''))).size}
 function renderAnnouncements(){
  const q=announcementSearch.value.trim().toLowerCase(),aud=announcementAudienceFilter.value;
  const list=announcements.filter(a=>(a.title+' '+a.message+' '+a.audience).toLowerCase().includes(q)&&(aud==='all'||a.audience===aud)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
