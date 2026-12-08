@@ -233,6 +233,7 @@ const resultGradeOrder=['A','B','C','D','E','F'];
 const MSCE_SUBJECT_CATALOGUE=[
  {code:'M132',name:'Additional Mathematics'},{code:'M012',name:'Agriculture'},{code:'M021',name:'Bible Knowledge'},{code:'M022',name:'Biology'},{code:'M023',name:'Business Studies'},{code:'M032',name:'Chichewa'},{code:'M038',name:'Chemistry'},{code:'M034',name:'Clothing and Textiles'},{code:'M039',name:'Computer Studies'},{code:'M015',name:'Creative Arts'},{code:'M052',name:'English'},{code:'M061',name:'French'},{code:'M073',name:'Geography'},{code:'M081',name:'History'},{code:'M082',name:'Home Economics'},{code:'M131',name:'Mathematics'},{code:'M133',name:'Metalwork'},{code:'M164',name:'Physics'},{code:'M182',name:'Religious and Moral Education'},{code:'M199',name:'Social & Life Skills'},{code:'M201',name:'Technical Drawing'},{code:'M231',name:'Woodwork'}
 ];
+academicSubjects=academicSubjects.map(subject=>{const match=MSCE_SUBJECT_CATALOGUE.find(item=>item.name.toLowerCase()===String(subject.name||'').trim().toLowerCase());return match?{...subject,name:match.name,code:match.code}:subject});
 function renderClassSubjectChecklist(className){
  const host=document.getElementById('classSubjectChecklist'),search=document.getElementById('classSubjectSearch'),count=document.getElementById('classSubjectCount');if(!host||!search||!count)return;
  const q=search.value.trim().toLowerCase(),selected=academicSubjects.filter(x=>x.className===className),selectedCodes=new Set(selected.map(x=>x.code||'').filter(Boolean));
@@ -284,7 +285,6 @@ function renderResults(){
  if(selectedAssessmentId&&assessmentDetail.classList.contains('hidden')===false)renderAssessmentDetail();
 }
 function openSubject(id){notify('Select MSCE subjects from the relevant class page.');}
-subjectAdd&&(subjectAdd.onclick=()=>notify('Select MSCE subjects from the relevant class page.'));
 subjectCancel.onclick=()=>subjectModal.close();
 subjectForm.onsubmit=e=>{e.preventDefault();notify('Select MSCE subjects from the relevant class page.')};
 subjectRows.onclick=e=>{const edit=e.target.closest('[data-subject-edit]'),del=e.target.closest('[data-subject-delete]');if(edit)return notify('Manage this subject from its class page.');if(del){const id=del.dataset.subjectDelete;if(academicAssessments.some(a=>a.subjectId===id))return notify('This subject has assessments. Keep it to preserve result history.');academicSubjects=academicSubjects.filter(s=>s.id!==id);saveAcademicData();renderResults();notify('Subject removed.')}};
