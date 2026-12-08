@@ -234,20 +234,23 @@ const MSCE_SUBJECT_CATALOGUE=[
  {code:'M132',name:'Additional Mathematics'},{code:'M012',name:'Agriculture'},{code:'M021',name:'Bible Knowledge'},{code:'M022',name:'Biology'},{code:'M023',name:'Business Studies'},{code:'M032',name:'Chichewa'},{code:'M038',name:'Chemistry'},{code:'M034',name:'Clothing and Textiles'},{code:'M039',name:'Computer Studies'},{code:'M015',name:'Creative Arts'},{code:'M052',name:'English'},{code:'M061',name:'French'},{code:'M073',name:'Geography'},{code:'M081',name:'History'},{code:'M082',name:'Home Economics'},{code:'M131',name:'Mathematics'},{code:'M133',name:'Metalwork'},{code:'M164',name:'Physics'},{code:'M182',name:'Religious and Moral Education'},{code:'M199',name:'Social & Life Skills'},{code:'M201',name:'Technical Drawing'},{code:'M231',name:'Woodwork'}
 ];
 academicSubjects=academicSubjects.map(subject=>{const match=MSCE_SUBJECT_CATALOGUE.find(item=>item.name.toLowerCase()===String(subject.name||'').trim().toLowerCase());return match?{...subject,name:match.name,code:match.code}:subject});
+let pendingClassSubjectClass='',pendingClassSubjectCodes=new Set();
 function renderClassSubjectChecklist(className){
  const host=document.getElementById('classSubjectChecklist'),search=document.getElementById('classSubjectSearch'),count=document.getElementById('classSubjectCount');if(!host||!search||!count)return;
- const q=search.value.trim().toLowerCase(),selected=academicSubjects.filter(x=>x.className===className),selectedCodes=new Set(selected.map(x=>x.code||'').filter(Boolean));
+ if(pendingClassSubjectClass!==className){pendingClassSubjectClass=className;pendingClassSubjectCodes=new Set(academicSubjects.filter(x=>x.className===className&&x.code).map(x=>x.code))}
+ const q=search.value.trim().toLowerCase(),selected=academicSubjects.filter(x=>x.className===className);
  const html=MSCE_SUBJECT_CATALOGUE.filter(x=>(x.name+' '+x.code).toLowerCase().includes(q)).map(item=>{
-  const existing=selected.find(x=>x.code===item.code),locked=!!(existing&&academicAssessments.some(a=>a.subjectId===existing.id)),checked=!!existing;
+  const existing=selected.find(x=>x.code===item.code),locked=!!(existing&&academicAssessments.some(a=>a.subjectId===existing.id)),checked=pendingClassSubjectCodes.has(item.code);
   return '<label class="student-field" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e7ebf2;border-radius:8px;margin:0;background:#fff"><input type="checkbox" data-msce-code="'+item.code+'" '+(checked?'checked ':'')+(locked?'disabled ':'')+'style="width:17px;height:17px;margin:0"> <span><b>'+esc(item.name)+'</b><small class="muted" style="display:block">'+item.code+(locked?' · Has result history':'')+'</small></span></label>';
  }).join('');
  host.innerHTML=html||'<div class="student-empty">No matching MSCE subjects.</div>';
- count.textContent=selected.length+' subject(s) selected for '+className+'. Subjects with recorded results are locked to protect result history.';
+ host.onchange=e=>{const code=e.target?.dataset?.msceCode;if(!code)return;if(e.target.checked)pendingClassSubjectCodes.add(code);else pendingClassSubjectCodes.delete(code)};
+ count.textContent=pendingClassSubjectCodes.size+' subject(s) selected for '+className+'. Subjects with recorded results are locked to protect result history.';
 }
 document.getElementById('classSubjectSearch')?.addEventListener('input',()=>{if(selectedClassName)renderClassSubjectChecklist(selectedClassName)});
 document.getElementById('saveClassSubjects')?.addEventListener('click',()=>{
  if(!selectedClassName)return;
- const checked=new Set([...document.querySelectorAll('#classSubjectChecklist input[data-msce-code]:checked')].map(x=>x.dataset.msceCode));
+ const checked=pendingClassSubjectCodes;
  const existing=academicSubjects.filter(x=>x.className===selectedClassName),remove=existing.filter(x=>x.code&&!checked.has(x.code)&&academicAssessments.some(a=>a.subjectId===x.id));
  if(remove.length)return notify('Some unchecked subjects already have results. Their history must be preserved.');
  academicSubjects=academicSubjects.filter(x=>x.className!==selectedClassName||!x.code||checked.has(x.code));
