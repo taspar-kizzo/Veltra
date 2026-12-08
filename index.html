@@ -46,7 +46,7 @@
 </section>
 </section></main>
 <dialog id="classModal"><form id="classForm"><h2>Add class</h2><label>Class name<input name="name" required maxlength="50" placeholder="e.g. Form 1A"></label><label>Class teacher<select name="teacherId" id="classTeacherSelect"><option value="">Not assigned</option></select></label><div class="modalactions"><button type="button" class="btn secondary" id="classCancel">Cancel</button><button class="btn primary">Save class</button></div></form></dialog><dialog id="subjectModal"><form id="subjectForm"><h2 id="subjectModalTitle">Add subject</h2><input type="hidden" name="id"><label>Subject name<input name="name" required maxlength="70" placeholder="e.g. Mathematics"></label><div class="row"><label>Subject code<input name="code" maxlength="20" placeholder="e.g. MAT"></label><label>Class<select name="className" id="subjectClass" required></select></label></div><label>Assigned teacher<select name="teacherId" id="subjectTeacher"><option value="">Not assigned</option></select></label><div class="modalactions"><button type="button" class="btn secondary" id="subjectCancel">Cancel</button><button class="btn primary">Save subject</button></div></form></dialog>
-<dialog id="assessmentModal"><form id="assessmentForm"><h2>Record class results</h2><label>Class and subject<select name="subjectId" id="assessmentSubject" required></select></label><label>Test / examination name<input name="title" required maxlength="90" placeholder="e.g. Mathematics class test 1"></label><div class="row"><label>Term<select name="term" required><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label><label>Maximum marks<input name="maxMarks" type="number" min="1" max="10000" step="0.5" value="100" required></label></div><label>Assessment date<input name="date" type="date" required></label><div class="muted" id="assessmentSubjectHint">The class is taken from the selected subject. You will enter each learner’s marks next.</div><div class="modalactions"><button type="button" class="btn secondary" id="assessmentCancel">Cancel</button><button class="btn primary">Continue to enter marks</button></div></form></dialog>
+<dialog id="assessmentModal"><form id="assessmentForm"><h2>Record class results</h2><label>Class<select name="className" id="assessmentClass" required></select></label><label>MSCE subject<select name="subjectId" id="assessmentSubject" required disabled><option value="">Choose a class first</option></select></label><label>Test / examination name<input name="title" required maxlength="90" placeholder="e.g. Mathematics class test 1"></label><div class="row"><label>Term<select name="term" required><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label><label>Maximum marks<input name="maxMarks" type="number" min="1" max="10000" step="0.5" value="100" required></label></div><label>Assessment date<input name="date" type="date" required></label><div class="muted" id="assessmentSubjectHint">Choose a class and one of its selected MSCE subjects. The next screen will list the learners in that class for marks entry.</div><div class="modalactions"><button type="button" class="btn secondary" id="assessmentCancel">Cancel</button><button class="btn primary">Continue to enter marks</button></div></form></dialog>
 <dialog id="disciplineModal"><form id="disciplineForm"><h2>Record disciplinary action</h2><input type="hidden" name="studentId"><div class="muted" id="disciplineStudentName"></div><label>Action<select name="action" required><option>Suspended</option><option>Expelled</option><option>Reinstated</option></select></label><div class="row"><label>Effective date<input name="startDate" type="date" required></label><label>Suspension end date<input name="endDate" type="date"></label></div><label>Reason / notes<textarea name="reason" required maxlength="600" rows="3" style="width:100%;border:1px solid #dfe5ee;border-radius:7px;padding:10px"></textarea></label><div class="muted">Disciplinary records do not delete learners or their academic, fee or attendance history.</div><div class="modalactions"><button type="button" class="btn secondary" id="disciplineCancel">Cancel</button><button class="btn primary">Save action</button></div></form></dialog>
 <dialog id="staffModal"><form id="staffForm"><h2 id="staffModalTitle">Add staff member</h2><input type="hidden" name="id">
 <div class="row"><label>First name<input name="firstName" required maxlength="60"></label><label>Last name<input name="lastName" required maxlength="60"></label></div>
@@ -289,9 +289,36 @@ subjectCancel.onclick=()=>subjectModal.close();
 subjectForm.onsubmit=e=>{e.preventDefault();notify('Select MSCE subjects from the relevant class page.')};
 subjectRows.onclick=e=>{const edit=e.target.closest('[data-subject-edit]'),del=e.target.closest('[data-subject-delete]');if(edit)return notify('Manage this subject from its class page.');if(del){const id=del.dataset.subjectDelete;if(academicAssessments.some(a=>a.subjectId===id))return notify('This subject has assessments. Keep it to preserve result history.');academicSubjects=academicSubjects.filter(s=>s.id!==id);saveAcademicData();renderResults();notify('Subject removed.')}};
 
-assessmentAdd.onclick=()=>{if(!academicSubjects.length)return notify('Add at least one subject first.');assessmentForm.reset();const today=new Date();assessmentForm.elements.date.value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');assessmentSubject.innerHTML=academicSubjects.slice().sort((a,b)=>a.className.localeCompare(b.className)||a.name.localeCompare(b.name)).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name+' · '+s.className)+'</option>').join('');assessmentModal.showModal()};
+const assessmentClassSelect=document.getElementById('assessmentClass');
+function refreshAssessmentSubjectOptions(){
+ const className=assessmentClassSelect.value,current=assessmentSubject.value;
+ const options=academicSubjects.filter(x=>x.className===className).sort((a,b)=>a.name.localeCompare(b.name));
+ assessmentSubject.innerHTML=options.length?'<option value="">Choose a subject</option>'+options.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join(''):'<option value="">No subjects selected for this class</option>';
+ assessmentSubject.disabled=!options.length;
+ if(options.some(x=>x.id===current))assessmentSubject.value=current;
+}
+assessmentClassSelect.addEventListener('change',refreshAssessmentSubjectOptions);
+assessmentAdd.onclick=()=>{
+ if(!academicSubjects.length)return notify('First select MSCE subjects in the relevant class under Classes.');
+ assessmentForm.reset();
+ const today=new Date();assessmentForm.elements.date.value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+ const previous=assessmentClassSelect.value,names=[...new Set(academicSubjects.map(x=>x.className))].sort((a,b)=>a.localeCompare(b));
+ assessmentClassSelect.innerHTML='<option value="">Choose a class</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+ if(names.includes(previous))assessmentClassSelect.value=previous;
+ refreshAssessmentSubjectOptions();
+ assessmentModal.showModal();
+};
 assessmentCancel.onclick=()=>assessmentModal.close();
-assessmentForm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(assessmentForm).entries()),sub=assessmentSubjectById(d.subjectId);if(!sub)return notify('Choose a valid subject.');d.title=d.title.trim();d.maxMarks=Number(d.maxMarks);if(!d.title||!d.date||!Number.isFinite(d.maxMarks)||d.maxMarks<=0)return notify('Complete the assessment details.');d.id='ASM'+Date.now();d.className=sub.className;d.teacherId=sub.teacherId||'';d.status='Draft';d.createdAt=new Date().toISOString();academicAssessments.unshift(d);saveAcademicData();assessmentModal.close();renderResults();notify('Assessment created. Enter the class marks next.')};
+assessmentForm.onsubmit=e=>{
+ e.preventDefault();
+ const d=Object.fromEntries(new FormData(assessmentForm).entries()),sub=assessmentSubjectById(d.subjectId);
+ if(!d.className)return notify('Choose a class.');
+ if(!sub||sub.className!==d.className)return notify('Choose a subject assigned to the selected class.');
+ d.title=d.title.trim();d.maxMarks=Number(d.maxMarks);
+ if(!d.title||!d.date||!Number.isFinite(d.maxMarks)||d.maxMarks<=0)return notify('Complete the assessment details and enter valid total marks.');
+ d.id='ASM'+Date.now();d.className=d.className;d.teacherId=sub.teacherId||'';d.status='Draft';d.createdAt=new Date().toISOString();
+ academicAssessments.unshift(d);saveAcademicData();assessmentModal.close();selectedAssessmentId=d.id;assessmentDetail.classList.remove('hidden');renderResults();renderAssessmentDetail();assessmentDetail.scrollIntoView({behavior:'smooth',block:'start'});notify('Assessment created. Enter marks for the learners listed below.');
+};
 function assessmentSubjectById(id){return academicSubjects.find(s=>s.id===id)}
 assessmentRows.onclick=e=>{const btn=e.target.closest('[data-assessment-open]');if(!btn)return;selectedAssessmentId=btn.dataset.assessmentOpen;assessmentDetail.classList.remove('hidden');renderAssessmentDetail();assessmentDetail.scrollIntoView({behavior:'smooth',block:'start'})};
 assessmentBack.onclick=()=>{selectedAssessmentId='';assessmentDetail.classList.add('hidden')};
