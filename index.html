@@ -229,7 +229,7 @@ let academicResults=[];try{academicResults=JSON.parse(localStorage.getItem(RESUL
 const defaultGradeScale={A:80,B:70,C:60,D:50,E:40,F:0};
 let gradeScale={...defaultGradeScale};try{gradeScale={...defaultGradeScale,...(JSON.parse(localStorage.getItem(GRADE_KEY))||{})}}catch{}
 let selectedAssessmentId='';
-const subjectModal=document.getElementById('subjectModal'),subjectForm=document.getElementById('subjectForm'),assessmentModal=document.getElementById('assessmentModal'),assessmentForm=document.getElementById('assessmentForm');
+const subjectModal=document.getElementById('subjectModal'),subjectForm=document.getElementById('subjectForm'),assessmentModal=document.getElementById('assessmentModal'),assessmentForm=document.getElementById('assessmentForm'),assessmentSubjectSelect=document.getElementById('assessmentSubject');
 const resultGradeOrder=['A','B','C','D','E','F'];
 const SUBJECT_CATALOGUE=[
  {code:'M132',name:'Additional Mathematics'},{code:'M012',name:'Agriculture'},{code:'M021',name:'Bible Knowledge'},{code:'M022',name:'Biology'},{code:'M023',name:'Business Studies'},{code:'M032',name:'Chichewa'},{code:'M038',name:'Chemistry'},{code:'M034',name:'Clothing and Textiles'},{code:'M039',name:'Computer Studies'},{code:'M015',name:'Creative Arts'},{code:'M052',name:'English'},{code:'M061',name:'French'},{code:'M073',name:'Geography'},{code:'M081',name:'History'},{code:'M082',name:'Home Economics'},{code:'M131',name:'Mathematics'},{code:'M133',name:'Metalwork'},{code:'M164',name:'Physics'},{code:'M182',name:'Religious and Moral Education'},{code:'M199',name:'Social & Life Skills'},{code:'M201',name:'Technical Drawing'},{code:'M231',name:'Woodwork'}
@@ -321,11 +321,11 @@ subjectRows.onclick=e=>{
 
 const assessmentClassSelect=document.getElementById('assessmentClass');
 function refreshAssessmentSubjectOptions(){
- const className=assessmentClassSelect.value,current=assessmentSubject.value;
+ const className=assessmentClassSelect.value,current=assessmentSubjectSelect.value;
  const options=academicSubjects.filter(x=>x.className===className).sort((a,b)=>a.name.localeCompare(b.name));
- assessmentSubject.innerHTML=options.length?'<option value="">Choose a subject</option>'+options.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join(''):'<option value="">No subjects selected for this class</option>';
- assessmentSubject.disabled=!options.length;
- if(options.some(x=>x.id===current))assessmentSubject.value=current;
+ assessmentSubjectSelect.innerHTML=options.length?'<option value="">Choose a subject</option>'+options.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join(''):'<option value="">No subjects selected for this class</option>';
+ assessmentSubjectSelect.disabled=!options.length;
+ if(options.some(x=>x.id===current))assessmentSubjectSelect.value=current;
 }
 assessmentClassSelect.addEventListener('change',refreshAssessmentSubjectOptions);
 assessmentAdd.onclick=()=>{
